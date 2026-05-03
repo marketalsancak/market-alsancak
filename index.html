@@ -283,19 +283,16 @@ function doSearch(raw) {
   if (!q) return;
   ld.classList.add('show');
 
-  // GitHub Pages'te google.script.run yok, fetch kullan
   const useGS = typeof google !== 'undefined' && google.script;
-
   if (useGS) {
     google.script.run
       .withSuccessHandler(d => { ld.classList.remove('show'); handleSearch(d, q, rc, nf); })
       .withFailureHandler(e => { ld.classList.remove('show'); showNF(nf, '❌ Hata: ' + e.message); })
       .searchProductGS(q);
   } else {
-    fetch(API + '?action=search&q=' + encodeURIComponent(q))
-      .then(r => r.json())
-      .then(d => { ld.classList.remove('show'); handleSearch(d, q, rc, nf); })
-      .catch(e => { ld.classList.remove('show'); showNF(nf, '❌ Bağlantı hatası.'); });
+    jsonp(API + '?action=search&q=' + encodeURIComponent(q), d => {
+      ld.classList.remove('show'); handleSearch(d, q, rc, nf);
+    }, () => { ld.classList.remove('show'); showNF(nf, '❌ Bağlantı hatası.'); });
   }
 }
 
@@ -388,8 +385,7 @@ function saveSkt() {
     if (useGS) {
       google.script.run.withSuccessHandler(onDone).withFailureHandler(onErr).saveSktGS(urunKodu, urunAdi, d, rks, '');
     } else {
-      fetch(`${API}?action=saveSkt&urunKodu=${encodeURIComponent(urunKodu)}&urunAdi=${encodeURIComponent(urunAdi)}&sktTarihi=${d}&rksGun=${rks}&kaydeden=`)
-        .then(r=>r.json()).then(onDone).catch(onErr);
+      jsonp(`${API}?action=saveSkt&urunKodu=${encodeURIComponent(urunKodu)}&urunAdi=${encodeURIComponent(urunAdi)}&sktTarihi=${d}&rksGun=${rks}&kaydeden=`, onDone, onErr);
     }
   });
 }
@@ -405,7 +401,7 @@ function callTakip(cb, errCb) {
   if (useGS) {
     google.script.run.withSuccessHandler(cb).withFailureHandler(errCb).getTakipGS();
   } else {
-    fetch(API + '?action=getTakip').then(r=>r.json()).then(cb).catch(errCb);
+    jsonp(API + '?action=getTakip', cb, errCb);
   }
 }
 
@@ -527,8 +523,23 @@ function deleteSkt(id) {
   if (useGS) {
     google.script.run.withSuccessHandler(done).deleteSktGS(id);
   } else {
-    fetch(API + '?action=deleteSkt&id=' + id).then(r=>r.json()).then(done);
+    jsonp(API + '?action=deleteSkt&id=' + id, done, ()=>{});
   }
+}
+
+/* ── JSONP (CORS bypass) ── */
+function jsonp(url, cb, errCb) {
+  const cbName = 'cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+  window[cbName] = function(data) {
+    delete window[cbName];
+    document.getElementById(cbName) && document.getElementById(cbName).remove();
+    cb(data);
+  };
+  const script = document.createElement('script');
+  script.id = cbName;
+  script.onerror = () => { delete window[cbName]; script.remove(); if(errCb) errCb(new Error('JSONP failed')); };
+  script.src = url + '&callback=' + cbName;
+  document.head.appendChild(script);
 }
 
 /* ── DATE UTILS ── */
