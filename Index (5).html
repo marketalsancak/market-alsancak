@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Market Alsancak — Ürün Takip</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+<style>
+:root{
+  --bg:#1a0a14;
+  --s1:#24101c;
+  --s2:#2f1525;
+  --s3:#3a1a2e;
+  --pink:#ff6eb4;
+  --pink2:#ff3d96;
+  --pink-soft:#ffadd6;
+  --warn:#ffc94d;
+  --danger:#ff4d6d;
+  --accent:#ff6eb4;
+  --info:#c084fc;
+  --text:#fce4f0;
+  --muted:#7a4d66;
+  --border:#3d1a30;
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%,rgba(255,110,180,.12),transparent),
+    radial-gradient(ellipse 40% 30% at 80% 80%,rgba(192,132,252,.08),transparent);
+  pointer-events:none;z-index:0;
+}
+.app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:28px 16px 60px;}
+
+/* ── HEADER ── */
+.hdr{text-align:center;margin-bottom:28px;}
+.hdr-logo{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(255,110,180,.15),rgba(255,61,150,.1));border:1px solid rgba(255,110,180,.3);border-radius:100px;padding:6px 16px;margin-bottom:14px;}
+.hdr-logo span{font-size:18px;}
+.hdr-logo-text{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:3px;color:var(--pink-soft);}
+h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,10vw,64px);letter-spacing:1px;line-height:.9;
+  background:linear-gradient(135deg,#fff 10%,var(--pink) 60%,var(--pink2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;}
+.hdr-sub{color:var(--muted);font-size:11px;letter-spacing:.5px;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:3px;background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:4px;margin-bottom:18px;}
+.tab{flex:1;padding:10px 4px;border:none;background:transparent;color:var(--muted);font-family:var(--font);font-size:11px;font-weight:500;cursor:pointer;border-radius:11px;transition:all .2s;white-space:nowrap;}
+.tab.on{background:linear-gradient(135deg,var(--s2),var(--s3));color:var(--pink);box-shadow:0 2px 12px rgba(255,110,180,.2);}
+.tab:hover:not(.on){color:var(--text);}
+.pane{display:none;}.pane.on{display:block;}
+
+/* ── CARD ── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+.card-title{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:2px;color:var(--pink);margin-bottom:14px;}
+
+/* ── CAMERA ── */
+.cam-wrap{position:relative;background:#0d0008;border-radius:14px;overflow:hidden;aspect-ratio:4/3;max-height:260px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;border:1px solid var(--border);}
+.cam-ph{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:12px;padding:20px;text-align:center;}
+.cam-ph .ico{font-size:40px;}
+#scanContainer{display:none;position:absolute;inset:0;}
+#scanVideo{width:100%;height:100%;object-fit:cover;}
+#scanCanvas{display:none;}
+.scan-frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:75%;max-width:270px;aspect-ratio:3/1;border:2px solid var(--pink);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;}
+.scan-line{position:absolute;left:4px;right:4px;height:2px;background:linear-gradient(90deg,transparent,var(--pink),transparent);animation:sl 1.8s ease-in-out infinite;}
+@keyframes sl{0%,100%{top:8%}50%{top:85%}}
+
+/* ── BUTTONS ── */
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border:none;border-radius:10px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-g{background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;box-shadow:0 2px 12px rgba(255,61,150,.3);}
+.btn-g:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(255,61,150,.4);}
+.btn-r{background:var(--danger);color:#fff;}
+.btn-r:hover{background:#e0304e;}
+
+/* ── SEARCH ── */
+.sbox{position:relative;margin-bottom:12px;}
+.sinput{width:100%;background:var(--s2);border:2px solid var(--border);border-radius:12px;padding:14px 50px 14px 16px;font-family:var(--mono);font-size:16px;color:var(--text);outline:none;transition:border-color .2s;letter-spacing:2px;}
+.sinput:focus{border-color:var(--pink);}
+.sinput::placeholder{color:var(--muted);font-size:12px;letter-spacing:.5px;font-family:var(--font);}
+.sgo{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:linear-gradient(135deg,var(--pink),var(--pink2));border:none;border-radius:8px;width:36px;height:36px;cursor:pointer;color:#fff;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+
+/* ── LOADING ── */
+.loading{text-align:center;padding:28px;display:none;}
+.loading.show{display:block;}
+.spinner{width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--pink);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 10px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── RESULT ── */
+.result{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:18px;display:none;animation:fadeUp .3s ease;}
+.result.show{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.r-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.r-code{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:2px;}
+.r-name{font-size:16px;font-weight:600;line-height:1.3;color:var(--text);}
+.r-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.sbadge{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:100px;font-size:10px;font-weight:700;white-space:nowrap;}
+.sb-ok {background:rgba(255,110,180,.12);color:var(--pink);border:1px solid rgba(255,110,180,.3);}
+.sb-bad{background:rgba(255,77,109,.12);color:var(--danger);border:1px solid rgba(255,77,109,.3);}
+.sb-warn{background:rgba(255,201,77,.12);color:var(--warn);border:1px solid rgba(255,201,77,.3);}
+.sb-info{background:rgba(192,132,252,.12);color:var(--info);border:1px solid rgba(192,132,252,.3);}
+
+.igrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:12px;}
+.ibox{background:var(--s2);border-radius:10px;padding:11px;}
+.il{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px;}
+.iv{font-size:13px;font-weight:600;}
+.iv.cp{color:var(--pink)}.iv.cd{color:var(--danger)}.iv.cw{color:var(--warn)}.iv.ci{color:var(--info)}
+
+.rks-box{background:var(--s2);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;margin-bottom:12px;border:1px solid rgba(255,110,180,.15);}
+.rks-num{font-family:'Bebas Neue',sans-serif;font-size:52px;line-height:1;flex-shrink:0;color:var(--pink);}
+.rks-info{font-size:12px;color:var(--muted);line-height:1.7;}
+.rks-info b{display:block;font-size:13px;color:var(--text);margin-bottom:2px;}
+.rks-info .det{font-size:10px;margin-top:5px;padding-top:5px;border-top:1px solid var(--border);}
+
+.iy{background:rgba(255,110,180,.1);color:var(--pink);border:1px solid rgba(255,110,180,.2);padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;}
+.in{background:rgba(255,77,109,.1);color:var(--danger);border:1px solid rgba(255,77,109,.2);padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;}
+
+/* ── SKT GİRİŞ ── */
+.skt-section{background:var(--s2);border-radius:12px;padding:14px;border:1px solid rgba(255,110,180,.1);}
+.skt-title{font-size:11px;font-weight:600;color:var(--pink);margin-bottom:10px;letter-spacing:.5px;}
+.skt-row{display:flex;gap:8px;align-items:center;margin-bottom:7px;}
+.skt-label{font-size:10px;color:var(--muted);width:40px;flex-shrink:0;}
+.skt-input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:12px;color:var(--text);outline:none;transition:border-color .2s;}
+.skt-input:focus{border-color:var(--pink);}
+.skt-save-btn{width:100%;margin-top:10px;padding:11px;background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;border:none;border-radius:10px;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 2px 10px rgba(255,61,150,.25);}
+.skt-save-btn:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(255,61,150,.35);}
+.skt-save-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.skt-msg{font-size:11px;text-align:center;margin-top:7px;min-height:15px;}
+
+/* ── NOT FOUND ── */
+.nf{text-align:center;padding:28px;display:none;}
+.nf.show{display:block;}
+.nf-ico{font-size:36px;margin-bottom:8px;}
+.nf p{color:var(--muted);font-size:12px;}
+
+/* ── TAKİP ── */
+.takip-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px;}
+.ts-box{border-radius:10px;padding:10px;text-align:center;border:1px solid var(--border);}
+.ts-num{font-family:'Bebas Neue',sans-serif;font-size:28px;line-height:1;margin-bottom:2px;}
+.ts-lbl{font-size:9px;color:var(--muted);}
+
+.takip-item{background:var(--s2);border-radius:12px;padding:12px 14px;margin-bottom:7px;display:flex;align-items:center;gap:10px;border-left:3px solid var(--border);}
+.takip-item.urgent{border-left-color:var(--danger);}
+.takip-item.warning{border-left-color:var(--warn);}
+.takip-item.ok{border-left-color:var(--pink);}
+.takip-left{flex:1;min-width:0;}
+.takip-name{font-size:12px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.takip-detail{font-size:10px;color:var(--muted);line-height:1.5;}
+.takip-badge{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;flex-shrink:0;text-align:center;min-width:48px;}
+.takip-badge .gl{font-family:var(--font);font-size:8px;color:var(--muted);display:block;text-align:center;}
+.takip-del{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:4px;flex-shrink:0;}
+.takip-del:hover{color:var(--danger);}
+.takip-empty{text-align:center;padding:32px;color:var(--muted);font-size:12px;}
+
+.takip-filter{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
+.tf{padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:var(--s1);color:var(--muted);font-family:var(--font);font-size:10px;cursor:pointer;transition:all .2s;}
+.tf.on,.tf:hover{border-color:var(--pink);color:var(--pink);}
+.refresh-btn{margin-left:auto;padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:var(--font);font-size:10px;cursor:pointer;}
+.refresh-btn:hover{color:var(--pink);border-color:var(--pink);}
+
+#camStatus{font-size:10px;color:var(--muted);margin-top:5px;min-height:14px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="hdr">
+  <div class="hdr-logo">
+    <span>🛒</span>
+    <span class="hdr-logo-text">MARKET ALSANCAK</span>
+  </div>
+  <h1>ÜRÜN TAKİP</h1>
+  <p class="hdr-sub">Barkod tara · SKT gir · Herkes takip eder</p>
+</header>
+
+<div class="tabs">
+  <button class="tab on" onclick="goTab('tara',this)">📷 Barkod Tara</button>
+  <button class="tab"    onclick="goTab('takip',this)">📅 SKT Takip</button>
+  <button class="tab"    onclick="goTab('bugun',this)">🔴 Bugün Kalkacak</button>
+</div>
+
+<!-- ══ TARA ══ -->
+<div id="tab-tara" class="pane on">
+  <div class="card">
+    <div class="card-title">📷 Kamera ile Barkod Tara</div>
+    <div class="cam-wrap">
+      <div class="cam-ph" id="camPH"><span class="ico">📷</span><span>Kamerayı başlatmak için butona bas</span></div>
+      <div id="scanContainer">
+        <video id="scanVideo" playsinline muted autoplay></video>
+        <canvas id="scanCanvas"></canvas>
+        <div class="scan-frame"><div class="scan-line"></div></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-g" id="btnStart" onclick="startCam()">📷 Kamerayı Başlat</button>
+      <button class="btn btn-r" id="btnStop"  onclick="stopCam()" style="display:none">⏹ Durdur</button>
+    </div>
+    <div id="camStatus">Barkodu tarama çerçevesine tutun — otomatik okur.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⌨️ Manuel Giriş</div>
+    <div class="sbox">
+      <input type="text" id="searchInput" class="sinput" placeholder="Barkod veya ürün kodu..."
+        onkeydown="if(event.key==='Enter')doSearch(this.value)">
+      <button class="sgo" onclick="doSearch(document.getElementById('searchInput').value)">→</button>
+    </div>
+  </div>
+
+  <div class="loading" id="loadingEl"><div class="spinner"></div><p style="color:var(--muted);font-size:12px">Aranıyor...</p></div>
+  <div id="resultCard" class="result"></div>
+  <div id="notFound" class="nf"><div class="nf-ico">❓</div><p id="nfText">Ürün bulunamadı.</p></div>
+</div>
+
+<!-- ══ TAKİP ══ -->
+<div id="tab-takip" class="pane">
+  <div class="card">
+    <div class="card-title">📅 SKT Takip Listesi</div>
+    <div class="takip-summary">
+      <div class="ts-box" style="background:rgba(255,77,109,.07);border-color:rgba(255,77,109,.2)">
+        <div class="ts-num" style="color:var(--danger)" id="cntUrgent">—</div>
+        <div class="ts-lbl">🔴 Acil ≤7 gün</div>
+      </div>
+      <div class="ts-box" style="background:rgba(255,201,77,.07);border-color:rgba(255,201,77,.2)">
+        <div class="ts-num" style="color:var(--warn)" id="cntWarn">—</div>
+        <div class="ts-lbl">🟡 ≤30 gün</div>
+      </div>
+      <div class="ts-box" style="background:rgba(255,110,180,.07);border-color:rgba(255,110,180,.2)">
+        <div class="ts-num" style="color:var(--pink)" id="cntOk">—</div>
+        <div class="ts-lbl">🟢 Sorunsuz</div>
+      </div>
+    </div>
+    <div class="takip-filter">
+      <button class="tf on" data-f="all"     onclick="setFilter(this)">Tümü</button>
+      <button class="tf"    data-f="urgent"  onclick="setFilter(this)">🔴 Acil</button>
+      <button class="tf"    data-f="warning" onclick="setFilter(this)">🟡 Yaklaşan</button>
+      <button class="refresh-btn" onclick="loadTakip()">↻ Yenile</button>
+    </div>
+    <div id="takipList"><div class="takip-empty">Yükleniyor...</div></div>
+  </div>
+</div>
+
+<!-- ══ BUGÜN ══ -->
+<div id="tab-bugun" class="pane">
+  <div class="card">
+    <div class="card-title">🔴 Bugün Raftan Kalkacaklar</div>
+    <div id="bugunDate" style="font-size:11px;color:var(--muted);margin-bottom:12px"></div>
+    <div id="bugunList"><div class="takip-empty">Yükleniyor...</div></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ── CONFIG ── */
+const API = 'https://script.google.com/macros/s/AKfycby5SmXh8Z1n5V4xIsBNrF2dQV0G7yDGZUI0RV3KA9tDxmLd3NZzypq0r4Hf-CzzEx-r/exec';
+
+let currentProduct = null;
+let takipFilter    = 'all';
+let takipRows      = [];
+
+/* ── TABS ── */
+function goTab(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('tab-' + id).classList.add('on');
+  btn.classList.add('on');
+  if (id !== 'tara') stopCam();
+  if (id === 'takip') loadTakip();
+  if (id === 'bugun') loadBugun();
+}
+
+/* ── SEARCH ── */
+function doSearch(raw) {
+  const q = (raw || '').trim();
+  const rc = document.getElementById('resultCard');
+  const nf = document.getElementById('notFound');
+  const ld = document.getElementById('loadingEl');
+  rc.classList.remove('show'); nf.classList.remove('show'); ld.classList.remove('show');
+  if (!q) return;
+  ld.classList.add('show');
+
+  // GitHub Pages'te google.script.run yok, fetch kullan
+  const useGS = typeof google !== 'undefined' && google.script;
+
+  if (useGS) {
+    google.script.run
+      .withSuccessHandler(d => { ld.classList.remove('show'); handleSearch(d, q, rc, nf); })
+      .withFailureHandler(e => { ld.classList.remove('show'); showNF(nf, '❌ Hata: ' + e.message); })
+      .searchProductGS(q);
+  } else {
+    fetch(API + '?action=search&q=' + encodeURIComponent(q))
+      .then(r => r.json())
+      .then(d => { ld.classList.remove('show'); handleSearch(d, q, rc, nf); })
+      .catch(e => { ld.classList.remove('show'); showNF(nf, '❌ Bağlantı hatası.'); });
+  }
+}
+
+function handleSearch(data, q, rc, nf) {
+  if (data && data.success && data.product) {
+    currentProduct = data.product;
+    renderResult(data.product, rc);
+    rc.classList.add('show');
+  } else {
+    showNF(nf, '"' + q + '" bulunamadı.');
+  }
+}
+function showNF(nf, msg) { nf.classList.add('show'); document.getElementById('nfText').textContent = msg; }
+
+/* ── RENDER RESULT ── */
+function renderResult(p, rc) {
+  const statuMap = {
+    regular:['sb-ok','✅ Aktif'], delist:['sb-bad','🚫 Delist'], launch:['sb-info','🚀 Launch'],
+    gecici_kapali:['sb-warn','⏸ Geçici Kapalı'], in_out:['sb-warn','↕️ In/Out'], in_quarantine:['sb-bad','🔒 Karantina'],
+  };
+  const [sbClass, sbLabel] = statuMap[p.product_statu] || ['sb-warn', p.product_statu || '—'];
+  const iade    = p.iade_durum || '';
+  const isIadeli= iade.includes('İadeli') && !iade.includes('İadesiz');
+  const rks     = parseInt(p.raftan_kaldirma_suresi) || 0;
+  const rafOmru = parseInt(p['raf_omru'] || p['Raf Omru'] || '0') || 0;
+
+  const rksBlock = rks > 0
+    ? `<div class="rks-box">
+        <div class="rks-num">${rks}</div>
+        <div class="rks-info">
+          <b>GÜN ÖNCE RAFTAN KALDIR</b>
+          SKT'den <b>${rks} gün önce</b> raf dışı yapılmalı.
+          <div class="det">Raf ömrü: <b>${rafOmru > 0 ? rafOmru+' gün' : '—'}</b> · Kontrol: <b>${p.rks_kontrol_sikligi||'—'}</b></div>
+        </div>
+      </div>`
+    : `<div style="background:var(--s2);border-radius:10px;padding:11px 13px;font-size:11px;color:var(--muted);margin-bottom:12px">ℹ️ Bu ürün için RKS süresi tanımlanmamış.</div>`;
+
+  rc.innerHTML = `
+    <div class="r-top">
+      <div>
+        <div class="r-code">KOD: ${p.product_code_global||'—'}</div>
+        <div class="r-name">${p.product_name||'İsimsiz Ürün'}</div>
+        <div class="r-meta">${p.product_brand||''} ${p.product_category?'· '+p.product_category:''}</div>
+      </div>
+      <span class="sbadge ${sbClass}">${sbLabel}</span>
+    </div>
+    <div class="igrid">
+      <div class="ibox"><div class="il">İade Durumu</div><div class="iv"><span class="${isIadeli?'iy':'in'}">${iade||'—'}</span></div></div>
+      <div class="ibox"><div class="il">Raftan Kaldırma</div><div class="iv cw">${rks>0?rks+' gün önceden':'Süresiz'}</div></div>
+      <div class="ibox"><div class="il">Raf Ömrü</div><div class="iv ci">${rafOmru>0?rafOmru+' gün':'—'}</div></div>
+      <div class="ibox"><div class="il">Kontrol Sıklığı</div><div class="iv cp">${p.rks_kontrol_sikligi||'—'}</div></div>
+    </div>
+    ${rksBlock}
+    <div class="skt-section">
+      <div class="skt-title">📅 SKT GİRİŞİ — Raftaki tarihleri gir</div>
+      <div class="skt-row"><span class="skt-label">SKT 1</span><input type="date" id="skt1" class="skt-input"></div>
+      <div class="skt-row"><span class="skt-label">SKT 2</span><input type="date" id="skt2" class="skt-input"></div>
+      <div class="skt-row"><span class="skt-label">SKT 3</span><input type="date" id="skt3" class="skt-input"></div>
+      <button class="skt-save-btn" id="sktBtn" onclick="saveSkt()">💾 Kaydet</button>
+      <div class="skt-msg" id="sktMsg"></div>
+    </div>`;
+}
+
+/* ── SKT KAYDET ── */
+function saveSkt() {
+  if (!currentProduct) return;
+  const dates = ['skt1','skt2','skt3'].map(id => document.getElementById(id).value).filter(d => d);
+  if (!dates.length) { setSktMsg('⚠️ En az bir SKT tarihi gir.', 'var(--warn)'); return; }
+
+  const btn = document.getElementById('sktBtn');
+  btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+
+  const rks      = String(parseInt(currentProduct.raftan_kaldirma_suresi) || 0);
+  const urunKodu = currentProduct.product_code_global || '';
+  const urunAdi  = currentProduct.product_name || '';
+  const useGS    = typeof google !== 'undefined' && google.script;
+
+  let saved = 0;
+  dates.forEach(d => {
+    const onDone = () => {
+      saved++;
+      if (saved === dates.length) {
+        btn.disabled = false; btn.textContent = '💾 Kaydet';
+        setSktMsg('✅ ' + dates.length + ' tarih kaydedildi!', 'var(--pink)');
+        ['skt1','skt2','skt3'].forEach(id => document.getElementById(id).value = '');
+      }
+    };
+    const onErr = e => { btn.disabled=false; btn.textContent='💾 Kaydet'; setSktMsg('❌ Hata: '+(e.message||e),'var(--danger)'); };
+
+    if (useGS) {
+      google.script.run.withSuccessHandler(onDone).withFailureHandler(onErr).saveSktGS(urunKodu, urunAdi, d, rks, '');
+    } else {
+      fetch(`${API}?action=saveSkt&urunKodu=${encodeURIComponent(urunKodu)}&urunAdi=${encodeURIComponent(urunAdi)}&sktTarihi=${d}&rksGun=${rks}&kaydeden=`)
+        .then(r=>r.json()).then(onDone).catch(onErr);
+    }
+  });
+}
+
+function setSktMsg(msg, color) {
+  const el = document.getElementById('sktMsg');
+  if (el) { el.textContent = msg; el.style.color = color; }
+}
+
+/* ── TAKİP YÜKLE ── */
+function callTakip(cb, errCb) {
+  const useGS = typeof google !== 'undefined' && google.script;
+  if (useGS) {
+    google.script.run.withSuccessHandler(cb).withFailureHandler(errCb).getTakipGS();
+  } else {
+    fetch(API + '?action=getTakip').then(r=>r.json()).then(cb).catch(errCb);
+  }
+}
+
+function loadTakip() {
+  document.getElementById('takipList').innerHTML = '<div class="takip-empty">Yükleniyor...</div>';
+  callTakip(
+    data => { if (data && data.success) { takipRows = data.rows; renderTakip(); } else document.getElementById('takipList').innerHTML = '<div class="takip-empty">❌ Yüklenemedi.</div>'; },
+    ()   => { document.getElementById('takipList').innerHTML = '<div class="takip-empty">❌ Bağlantı hatası.</div>'; }
+  );
+}
+
+function setFilter(btn) {
+  document.querySelectorAll('.tf').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  takipFilter = btn.dataset.f;
+  renderTakip();
+}
+
+function renderTakip() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  let rows = takipRows.map(r => {
+    const skt = parseDate(r.sktTarihi);
+    const rks = parseInt(r.rksGun) || 0;
+    let kaldirmaGun = null, rktStr = '—';
+    if (skt) {
+      const rkt = new Date(skt);
+      if (rks > 0) rkt.setDate(rkt.getDate() - rks);
+      kaldirmaGun = Math.ceil((rkt - today) / 86400000);
+      rktStr = formatDate(rkt);
+    }
+    return { ...r, kaldirmaGun, rktStr };
+  });
+
+  const urgent  = rows.filter(r => r.kaldirmaGun !== null && r.kaldirmaGun <= 7).length;
+  const warning = rows.filter(r => r.kaldirmaGun !== null && r.kaldirmaGun > 7 && r.kaldirmaGun <= 30).length;
+  const ok      = rows.filter(r => r.kaldirmaGun !== null && r.kaldirmaGun > 30).length;
+  document.getElementById('cntUrgent').textContent = urgent;
+  document.getElementById('cntWarn').textContent   = warning;
+  document.getElementById('cntOk').textContent     = ok;
+
+  if (takipFilter === 'urgent')  rows = rows.filter(r => r.kaldirmaGun !== null && r.kaldirmaGun <= 7);
+  if (takipFilter === 'warning') rows = rows.filter(r => r.kaldirmaGun !== null && r.kaldirmaGun <= 30);
+  rows.sort((a, b) => (a.kaldirmaGun ?? 9999) - (b.kaldirmaGun ?? 9999));
+
+  const list = document.getElementById('takipList');
+  if (!rows.length) { list.innerHTML = '<div class="takip-empty">Kayıt yok.</div>'; return; }
+
+  list.innerHTML = rows.map(r => {
+    const g = r.kaldirmaGun;
+    const isU = g !== null && g <= 7;
+    const isW = g !== null && g > 7 && g <= 30;
+    const cls   = g===null?'':isU?'urgent':isW?'warning':'ok';
+    const color = g===null?'var(--muted)':g<0?'var(--danger)':isU?'var(--danger)':isW?'var(--warn)':'var(--pink)';
+    const label = g===null?'?':g<0?'GEÇTİ':g===0?'BUGÜN':String(g);
+    const sub   = g!==null&&g>0?'gün':'';
+    return `
+      <div class="takip-item ${cls}">
+        <div class="takip-left">
+          <div class="takip-name">${r.urunAdi||r.urunKodu}</div>
+          <div class="takip-detail">
+            SKT: <b style="color:var(--warn)">${formatDateStr(r.sktTarihi)}</b>
+            &nbsp;·&nbsp; Kaldırma: <b style="color:${color}">${r.rktStr}</b>
+          </div>
+        </div>
+        <div class="takip-badge" style="color:${color}">${label}<span class="gl">${sub}</span></div>
+        <button class="takip-del" onclick="deleteSkt('${r.id}')">🗑</button>
+      </div>`;
+  }).join('');
+}
+
+/* ── BUGÜN ── */
+function loadBugun() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayStr = formatDate(today);
+  document.getElementById('bugunDate').textContent = '📅 ' + todayStr + ' — bugün raftan kaldırılması gerekenler';
+  document.getElementById('bugunList').innerHTML = '<div class="takip-empty">Yükleniyor...</div>';
+
+  callTakip(
+    data => {
+      if (!data || !data.success) { document.getElementById('bugunList').innerHTML = '<div class="takip-empty">❌ Yüklenemedi.</div>'; return; }
+      const rows = data.rows.filter(r => {
+        const skt = parseDate(r.sktTarihi);
+        if (!skt) return false;
+        const rks = parseInt(r.rksGun) || 0;
+        const rkt = new Date(skt);
+        if (rks > 0) rkt.setDate(rkt.getDate() - rks);
+        rkt.setHours(0,0,0,0);
+        return rkt.getTime() === today.getTime();
+      });
+      const list = document.getElementById('bugunList');
+      if (!rows.length) { list.innerHTML = '<div class="takip-empty">✅ Bugün raftan kaldırılacak ürün yok.</div>'; return; }
+      list.innerHTML = rows.map(r => {
+        const skt = parseDate(r.sktTarihi);
+        const rks = parseInt(r.rksGun) || 0;
+        const rkt = new Date(skt); if (rks > 0) rkt.setDate(rkt.getDate() - rks);
+        return `
+          <div class="takip-item urgent">
+            <div class="takip-left">
+              <div class="takip-name">${r.urunAdi||r.urunKodu}</div>
+              <div class="takip-detail">
+                SKT: <b style="color:var(--warn)">${formatDateStr(r.sktTarihi)}</b>
+                &nbsp;·&nbsp; <b style="color:var(--danger)">${formatDate(rkt)}</b>
+              </div>
+            </div>
+            <div class="takip-badge" style="color:var(--danger)">BUGÜN<span class="gl">kalkacak</span></div>
+            <button class="takip-del" onclick="deleteSkt('${r.id}')">🗑</button>
+          </div>`;
+      }).join('');
+    },
+    () => { document.getElementById('bugunList').innerHTML = '<div class="takip-empty">❌ Bağlantı hatası.</div>'; }
+  );
+}
+
+/* ── SİL ── */
+function deleteSkt(id) {
+  if (!confirm('Bu kaydı sil?')) return;
+  const useGS = typeof google !== 'undefined' && google.script;
+  const done  = d => { if (d && d.success) { loadTakip(); loadBugun(); } };
+  if (useGS) {
+    google.script.run.withSuccessHandler(done).deleteSktGS(id);
+  } else {
+    fetch(API + '?action=deleteSkt&id=' + id).then(r=>r.json()).then(done);
+  }
+}
+
+/* ── DATE UTILS ── */
+function parseDate(str) {
+  if (!str) return null;
+  str = String(str).trim();
+  if (str.includes('GMT') || str.includes('UTC')) { const d=new Date(str); if(!isNaN(d)) return d; }
+  let m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return new Date(+m[1],+m[2]-1,+m[3]);
+  m = str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (m) return new Date(+m[3],+m[2]-1,+m[1]);
+  const d = new Date(str); if(!isNaN(d)) return d;
+  return null;
+}
+function formatDate(d) {
+  if (!d) return '—';
+  return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+}
+function formatDateStr(str) {
+  const d = parseDate(str);
+  return d ? formatDate(d) : (str||'—');
+}
+
+/* ── CAMERA ── */
+let camStream=null, scanInterval=null, lastCode='', lastTime=0;
+async function startCam() {
+  const st = document.getElementById('camStatus');
+  try {
+    st.textContent='Kamera açılıyor...';
+    camStream = await navigator.mediaDevices.getUserMedia({ video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}} });
+    const v = document.getElementById('scanVideo');
+    v.srcObject=camStream; await v.play();
+    document.getElementById('camPH').style.display='none';
+    document.getElementById('scanContainer').style.display='block';
+    document.getElementById('btnStart').style.display='none';
+    document.getElementById('btnStop').style.display='';
+    st.textContent='🟢 Aktif — barkodu çerçeveye tutun';
+    scanInterval=setInterval(()=>scanFrame(v),350);
+  } catch(e){ st.textContent='❌ Kamera açılamadı: '+(e.message||e); }
+}
+function stopCam() {
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  if(scanInterval){clearInterval(scanInterval);scanInterval=null;}
+  document.getElementById('camPH').style.display='';
+  document.getElementById('scanContainer').style.display='none';
+  document.getElementById('btnStart').style.display='';
+  document.getElementById('btnStop').style.display='none';
+  document.getElementById('camStatus').textContent='Barkodu tarama çerçevesine tutun — otomatik okur.';
+}
+function scanFrame(v) {
+  if(!v.videoWidth||v.paused) return;
+  const c=document.getElementById('scanCanvas');
+  c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  Quagga.decodeSingle({
+    decoder:{readers:['ean_reader','ean_8_reader','code_128_reader','code_39_reader','upc_reader','upc_e_reader']},
+    locate:true, src:c.toDataURL('image/jpeg',.8)
+  }, res=>{
+    if(!res?.codeResult?.code) return;
+    const code=res.codeResult.code;
+    const now=Date.now();
+    if(code===lastCode&&now-lastTime<3000) return;
+    lastCode=code; lastTime=now;
+    if(navigator.vibrate) navigator.vibrate(80);
+    document.getElementById('camStatus').textContent='✅ Okundu: '+code;
+    document.getElementById('searchInput').value=code;
+    doSearch(code);
+  });
+}
+</script>
+</body>
+</html>
